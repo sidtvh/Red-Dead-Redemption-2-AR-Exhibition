@@ -1,4 +1,4 @@
-# The Last Frontier — a Red Dead Redemption 2 WebAR Exhibition
+# Red Dead Redemption 2 WebAR Exhibition
 
 An audio-first, museum-style WebAR experience that introduces **Red Dead Redemption 2** and the **1899 American Wild West** to a visitor who has never played a video game.
 
