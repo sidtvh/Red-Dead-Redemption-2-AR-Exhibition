@@ -1,0 +1,23 @@
+{
+  "posterSrc": "./assets/poster.jpg",
+  "targetMindSrc": "./assets/targets.mind",
+  "fallbackAspectRatio": 1.4949,
+  "layout": {
+    "stationY": [0.36, 0.12, -0.12, -0.36],
+    "stationX": [0.29, -0.29, 0.29, -0.29],
+    "sheriffX": 0.07
+  },
+  "audio": {
+    "masterVolume": 0.9,
+    "act1AutoRevealSeconds": 27
+  },
+  "facts": {
+    "copiesSold": "89M+",
+    "copiesSoldNote": "copies sold",
+    "copiesSoldSource": "Take-Two Interactive, as of Sept. 30, 2026",
+    "gotyAwards": "175+",
+    "productionYears": "8 yrs",
+    "actors": "1,200",
+    "releaseDate": "October 26, 2018"
+  }
+}

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0D0B0A" />
+    <meta
+      name="description"
+      content="An audio-first WebAR exhibition that introduces Red Dead Redemption 2 and the 1899 American frontier to first-time visitors."
+    />
+    <title>The Last Frontier — A Red Dead Redemption 2 WebAR Exhibition</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230D0B0A'/%3E%3Crect x='4' y='4' width='56' height='56' fill='none' stroke='%23A61C1C' stroke-width='3'/%3E%3Cpolygon points='32,10 38,26 55,26 41,36 46,53 32,43 18,53 23,36 9,26 26,26' fill='%23C59B27'/%3E%3C/svg%3E"
+    />
+
+    <!-- Typography: Rye / Cinzel (woodblock display), Special Elite / Courier Prime (catalogue typewriter), Caveat (Arthur's journal hand) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cinzel:wght@600;700;900&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Rye&family=Special+Elite&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./styles.css" />
+
+    <!-- A-Frame 1.5.0 + MindAR Image Tracking 1.2.5 — zero build step, static hosting ready -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+    <!-- Registers every procedural component before <a-scene> upgrades -->
+    <script src="./app.js"></script>
+  </head>
+
+  <body class="is-act1">
+    <!-- =====================================================================
+         A-FRAME + MINDAR SCENE (hidden behind Act I until the reveal)
+         ===================================================================== -->
+    <a-scene
+      id="ar-scene"
+      mindar-image="imageTargetSrc: ./assets/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001;"
+      color-space="sRGB"
+      renderer="colorManagement: true; antialias: true; alpha: true; toneMapping: ACESFilmic; exposure: 1.1; maxCanvasWidth: 1920; maxCanvasHeight: 1920;"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+      loading-screen="enabled: false"
+    >
+      <a-assets timeout="20000">
+        <img id="poster-texture" src="./assets/poster.jpg" crossorigin="anonymous" />
+      </a-assets>
+
+      <!-- Golden-hour frontier lighting rig -->
+      <a-entity light="type: hemisphere; color: #FFE2B8; groundColor: #3A140C; intensity: 1.2"></a-entity>
+      <a-entity light="type: ambient; color: #FFDDB0; intensity: 0.55"></a-entity>
+      <a-entity light="type: directional; color: #FFC98A; intensity: 1.7" position="1.2 2.2 2.6"></a-entity>
+      <a-entity light="type: directional; color: #9FB4E6; intensity: 0.55" position="-1.6 -0.8 1.8"></a-entity>
+
+      <a-camera
+        id="ar-camera"
+        position="0 0 0"
+        look-controls="enabled: false"
+        wasd-controls="enabled: false"
+      ></a-camera>
+
+      <!-- Live MindAR image target (targetIndex 0 inside assets/targets.mind) -->
+      <a-entity id="poster-target" mindar-image-target="targetIndex: 0"></a-entity>
+
+      <!-- 3D Poster Preview stage (desktop / mobile testing without a physical poster) -->
+      <a-entity id="preview-stage" position="0 0 -2.2" visible="false" rdr-preview-orbit>
+        <a-plane
+          id="preview-poster-plane"
+          width="1"
+          height="1.4949"
+          position="0 0 -0.004"
+          material="src: #poster-texture; shader: flat"
+        ></a-plane>
+      </a-entity>
+
+      <!--
+        Shared exhibition root. Re-parented at runtime to #poster-target (Live AR)
+        or #preview-stage (3D Preview). Width = 1.0, height = H = naturalHeight / naturalWidth.
+        Every child is positioned by the layout engine in app.js (applyPosterLayout).
+      -->
+      <a-entity id="exhibit-root" visible="false">
+        <a-entity id="frontier-backdrop" rdr-backdrop></a-entity>
+
+        <a-entity id="station-saloon" rdr-station="key: saloon"></a-entity>
+        <a-entity id="station-revolver" rdr-station="key: revolver"></a-entity>
+        <a-entity id="station-honor" rdr-station="key: honor"></a-entity>
+        <a-entity id="station-campfire" rdr-station="key: campfire"></a-entity>
+
+        <a-entity id="sheriff" rdr-sheriff></a-entity>
+        <a-entity id="dialogue-banner" rdr-dialogue></a-entity>
+        <a-entity id="spatial-panel" rdr-panel></a-entity>
+        <a-entity id="deadeye-markers" rdr-deadeye></a-entity>
+      </a-entity>
+    </a-scene>
+
+    <!-- Dead Eye full-frame amber-red grade (tints the camera feed + scene together) -->
+    <div id="deadeye-grade" class="deadeye-grade" aria-hidden="true"></div>
+
+    <!-- =====================================================================
+         ACT I — AUDIO-FIRST MYSTERY OPENING
+         ===================================================================== -->
+    <section id="act1" class="act1" aria-label="Opening: listen to the frontier">
+      <canvas id="act1-grain" class="act1-grain" aria-hidden="true"></canvas>
+      <div class="act1-vignette" aria-hidden="true"></div>
+
+      <!-- I.a — The Gate -->
+      <div id="act1-gate" class="act1-stage is-active">
+        <div class="catalogue-card gate-card">
+          <div class="catalogue-rule" aria-hidden="true"></div>
+          <p class="catalogue-kicker">An Exhibition in Sound &amp; Light</p>
+          <p class="gate-number">Exhibit&nbsp;N<sup>o</sup>&nbsp;1899</p>
+          <div class="engraved-divider" aria-hidden="true"><span>✦</span></div>
+          <p class="gate-lede">
+            Before you see anything, we would like you to <em>hear</em> somewhere.
+            Put on headphones if you have them, and turn your volume up.
+          </p>
+
+          <fieldset class="mode-choice">
+            <legend>How will you visit?</legend>
+            <label class="mode-pill">
+              <input type="radio" name="visit-mode" value="ar" checked />
+              <span>
+                <strong>Live AR</strong>
+                <small>I have the poster in front of me</small>
+              </span>
+            </label>
+            <label class="mode-pill">
+              <input type="radio" name="visit-mode" value="preview" />
+              <span>
+                <strong>3D Preview</strong>
+                <small>No poster — explore on screen</small>
+              </span>
+            </label>
+          </fieldset>
+
+          <button id="btn-enter" class="btn-brand" type="button">
+            <span class="btn-brand-icon" aria-hidden="true">♪</span>
+            Enter the Frontier <small>(Enable Sound)</small>
+          </button>
+
+          <p class="gate-footnote">
+            No downloads. Every sound and image is generated live in your browser.
+          </p>
+          <div class="catalogue-rule" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- I.b — Listen -->
+      <div id="act1-listen" class="act1-stage" aria-live="polite">
+        <p class="listen-kicker">Act I &nbsp;·&nbsp; Listen</p>
+        <h1 class="listen-title">Close your eyes and listen…</h1>
+        <p class="listen-question">Can you guess where you are?</p>
+
+        <canvas id="act1-ink" class="act1-ink" aria-hidden="true"></canvas>
+
+        <ul id="sound-pills" class="sound-pills" aria-label="Sound clues">
+          <!-- populated by app.js -->
+        </ul>
+
+        <p id="sound-hint" class="sound-hint">Tap a clue to bring it closer.</p>
+
+        <div class="listen-actions">
+          <button id="btn-reveal" class="btn-brand btn-brand--outline" type="button">
+            Reveal Where You Are
+          </button>
+          <p id="listen-countdown" class="listen-countdown" aria-hidden="true"></p>
+        </div>
+      </div>
+
+      <!-- I.c — Reveal -->
+      <div id="act1-reveal" class="act1-stage">
+        <p class="reveal-line reveal-line--1">You are standing in…</p>
+        <h2 class="reveal-title">America, 1899</h2>
+        <p class="reveal-line reveal-line--2">The final days of the Wild West.</p>
+        <div class="reveal-splash" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MISSING TARGETS.MIND — TELEGRAPH DISPATCH
+         ===================================================================== -->
+    <div id="mind-setup-modal" class="dispatch-modal hidden" role="dialog" aria-modal="true" aria-labelledby="dispatch-title">
+      <div class="catalogue-card dispatch-card">
+        <div class="catalogue-rule" aria-hidden="true"></div>
+        <p class="catalogue-kicker">Telegraph Dispatch</p>
+        <h2 id="dispatch-title" class="dispatch-title">The poster's tracking file is missing</h2>
+        <p class="dispatch-copy">
+          Live AR needs <code>assets/targets.mind</code>, compiled from <code>assets/poster.jpg</code>:
+        </p>
+        <ol class="dispatch-steps">
+          <li>
+            Open the free
+            <a href="https://hiukim.github.io/mind-ar-js-doc/tools/compile" target="_blank" rel="noopener noreferrer"
+              >MindAR Image Target Compiler</a
+            >
+            and drop in <code>assets/poster.jpg</code>.
+          </li>
+          <li>Press <strong>Start</strong>, then <strong>Download compiled</strong>.</li>
+          <li>Save it as <code>assets/targets.mind</code> and reload.</li>
+        </ol>
+        <div class="dispatch-actions">
+          <button id="btn-dispatch-preview" class="btn-brand" type="button">Open the 3D Preview instead</button>
+        </div>
+        <div class="catalogue-rule" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         EXHIBITION HUD
+         ===================================================================== -->
+    <div id="hud" class="hud hidden">
+      <header class="hud-top">
+        <div id="tracking-pill" class="tracking-pill is-searching" role="status">
+          <span class="tracking-dot" aria-hidden="true"></span>
+          <span id="tracking-text">Looking for the poster…</span>
+        </div>
+
+        <div class="hud-tools">
+          <button id="btn-sound" class="hud-tool" type="button" aria-pressed="true" title="Sound on / off">
+            <span aria-hidden="true">♪</span><span class="hud-tool-label">Sound</span>
+          </button>
+          <button id="btn-switch-preview" class="hud-tool hidden" type="button" title="Explore without the physical poster">
+            3D Preview
+          </button>
+          <button id="btn-sim-tracking" class="hud-tool hidden" type="button" title="Debug: fire targetLost / targetFound">
+            Simulate Target Lost
+          </button>
+        </div>
+      </header>
+
+      <!-- Visitor Discovery Tracker — journal stamp bar -->
+      <nav id="chapter-tracker" class="chapter-tracker" aria-label="Frontier chapters explored">
+        <span class="tracker-caption"><span id="tracker-count">0</span> / 4 Frontier Chapters Explored</span>
+        <ol class="tracker-stamps">
+          <li class="tracker-stamp" data-key="saloon"><span class="stamp-numeral">I</span><span class="stamp-ink" aria-hidden="true">✓</span><span class="sr-only">The Saloon</span></li>
+          <li class="tracker-stamp" data-key="revolver"><span class="stamp-numeral">II</span><span class="stamp-ink" aria-hidden="true">✓</span><span class="sr-only">The Revolver</span></li>
+          <li class="tracker-stamp" data-key="honor"><span class="stamp-numeral">III</span><span class="stamp-ink" aria-hidden="true">✓</span><span class="sr-only">The Wolf &amp; the Deer</span></li>
+          <li class="tracker-stamp" data-key="campfire"><span class="stamp-numeral">IV</span><span class="stamp-ink" aria-hidden="true">✓</span><span class="sr-only">The Campfire</span></li>
+        </ol>
+      </nav>
+
+      <!-- Live AR scanning guide -->
+      <div id="scan-reticle" class="scan-reticle hidden" aria-hidden="true">
+        <div class="reticle-frame">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+        </div>
+        <p class="reticle-label">Point your camera at the poster</p>
+      </div>
+
+      <!-- Target lost notice -->
+      <div id="lost-banner" class="lost-banner hidden" role="status">
+        <p class="lost-title">The trail went cold</p>
+        <p class="lost-sub">Point your camera back at the poster to pick up where you left off.</p>
+      </div>
+
+      <!-- Bottom prompt (Act II → III hand-off) -->
+      <div id="explore-prompt" class="explore-prompt hidden">
+        <button id="btn-explore" class="btn-brand" type="button">Explore the Frontier</button>
+        <p class="explore-hint">Then tap the glowing landmarks on the poster.</p>
+      </div>
+
+      <div id="hud-hint" class="hud-hint hidden" aria-hidden="true"></div>
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <!-- Screen-reader mirror of the 3D dialogue banner & spatial panels -->
+    <div id="sr-live" class="sr-only" aria-live="polite"></div>
+  </body>
+</html>
